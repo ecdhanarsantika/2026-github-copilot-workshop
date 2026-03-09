@@ -164,4 +164,66 @@ describe('LineAllocationTable', () => {
     expect(emitted).toBeTruthy();
     expect(emitted[0][0][0].unitPrice).toBe(50000);
   });
+
+  it('allocQty input has max attribute equal to qtyOpen for each line', () => {
+    const wrapper = mount(LineAllocationTable, {
+      props: { lines: sampleLines, selectedLines: [] },
+    });
+    const rows = wrapper.findAll('tbody tr');
+    const firstRowAllocInput = rows[0].findAll('input[type="number"]')[0];
+    expect(firstRowAllocInput.attributes('max')).toBe('8');
+
+    const secondRowAllocInput = rows[1].findAll('input[type="number"]')[0];
+    expect(secondRowAllocInput.attributes('max')).toBe('30');
+  });
+
+  it('allocQty input has min attribute of 0.01', () => {
+    const wrapper = mount(LineAllocationTable, {
+      props: { lines: sampleLines, selectedLines: [] },
+    });
+    const allocInput = wrapper.findAll('tbody input[type="number"]')[0];
+    expect(allocInput.attributes('min')).toBe('0.01');
+  });
+
+  it('shows current allocQty value in input when line is selected', () => {
+    const selected = [{ prLineId: 'line-1', allocQty: 5, unitPrice: 45000 }];
+    const wrapper = mount(LineAllocationTable, {
+      props: { lines: sampleLines, selectedLines: selected },
+    });
+    const allocInput = wrapper.findAll('tbody input[type="number"]')[0];
+    expect(allocInput.element.value).toBe('5');
+  });
+
+  it('shows current unitPrice value in input when line is selected', () => {
+    const selected = [{ prLineId: 'line-1', allocQty: 8, unitPrice: 99000 }];
+    const wrapper = mount(LineAllocationTable, {
+      props: { lines: sampleLines, selectedLines: selected },
+    });
+    const priceInput = wrapper.findAll('tbody input[type="number"]')[1];
+    expect(priceInput.element.value).toBe('99000');
+  });
+
+  it('emits allocQty of 0 when a non-numeric value is entered', async () => {
+    const selected = [{ prLineId: 'line-1', allocQty: 8, unitPrice: 45000 }];
+    const wrapper = mount(LineAllocationTable, {
+      props: { lines: sampleLines, selectedLines: selected },
+    });
+    const allocInput = wrapper.findAll('tbody input[type="number"]')[0];
+    await allocInput.setValue('');
+
+    const emitted = wrapper.emitted('update:selectedLines');
+    expect(emitted).toBeTruthy();
+    expect(emitted[0][0][0].allocQty).toBe(0);
+  });
+
+  it('line-2 alloc and price inputs are disabled when only line-1 is selected', () => {
+    const selected = [{ prLineId: 'line-1', allocQty: 8, unitPrice: 45000 }];
+    const wrapper = mount(LineAllocationTable, {
+      props: { lines: sampleLines, selectedLines: selected },
+    });
+    const rows = wrapper.findAll('tbody tr');
+    const secondRowInputs = rows[1].findAll('input[type="number"]');
+    expect(secondRowInputs[0].attributes('disabled')).toBeDefined();
+    expect(secondRowInputs[1].attributes('disabled')).toBeDefined();
+  });
 });

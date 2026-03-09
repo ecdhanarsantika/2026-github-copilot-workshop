@@ -40,7 +40,7 @@
 
 <script setup>
 import { reactive, ref, computed, onMounted } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { useRouter, RouterLink } from 'vue-router';
 import { api } from '../api';
 import PoHeaderForm from '../components/PoHeaderForm.vue';
 import PoSummary from '../components/PoSummary.vue';
@@ -48,50 +48,50 @@ import LineAllocationTable from '../components/LineAllocationTable.vue';
 
 const router = useRouter();
 const errorMessage = ref('');
-const loading = ref(false);
 
 const header = reactive({
   vendorName: '',
+  neededByDate: '',
+  currency: '',
+  paymentTerms: '',
+  notes: '',
 });
 
 const selectedLines = ref([]);
 const availableLines = ref([]);
 
-// Fetch open PR lines from all APPROVED requisitions
-onMounted(async () => {
-  try {
-    const { items } = await api.listRequisitions();
-    const approved = items.filter((r) => r.status === 'APPROVED');
-
-    const allOpen = [];
-    for (const pr of approved) {
-      const result = await api.getRequisitionOpenLines(pr.id);
-      for (const line of result.openLines) {
-        allOpen.push({
-          prLineId: line.id,
-          prNumber: result.requisition.prNumber,
-          lineNo: line.lineNo,
-          itemCode: line.itemCode,
-          itemName: line.itemName,
-          uom: line.uom,
-          qtyRequested: line.qtyRequested,
-          qtyOpen: line.qtyOpenForPo,
-          estUnitPrice: line.estUnitPrice,
-          siteCode: line.siteCode,
-          requiredDate: line.requiredDate,
-        });
-      }
-    }
-    availableLines.value = allOpen;
-  } catch (error) {
-    errorMessage.value = error.message;
-  }
-});
-
 const estimatedTotal = computed(() => {
   return selectedLines.value.reduce((sum, s) => {
     return sum + s.allocQty * s.unitPrice;
   }, 0);
+});
+
+onMounted(async () => {
+  try {
+    const { items } = await api.listRequisitions();
+    const approvedPrs = items.filter((pr) => pr.status === 'APPROVED');
+
+    const lineGroups = await Promise.all(
+      approvedPrs.map((pr) => api.getRequisitionOpenLines(pr.id)),
+    );
+
+    availableLines.value = lineGroups.flatMap(({ requisition, openLines }) =>
+      openLines.map((line) => ({
+        prLineId: line.id,
+        prNumber: requisition.prNumber,
+        lineNo: line.lineNo,
+        itemCode: line.itemCode,
+        itemName: line.itemName,
+        uom: line.uom,
+        siteCode: line.siteCode,
+        qtyRequested: line.qtyRequested,
+        qtyOpen: line.qtyOpenForPo,
+        estUnitPrice: line.estUnitPrice,
+      })),
+    );
+  } catch (error) {
+    errorMessage.value = error.message;
+  }
 });
 
 async function handleSubmit() {
@@ -106,30 +106,31 @@ async function handleSubmit() {
     return;
   }
 
-  loading.value = true;
+  const payload = {
+    vendorName: header.vendorName,
+    neededByDate: header.neededByDate || null,
+    currency: header.currency || null,
+    paymentTerms: header.paymentTerms || null,
+    notes: header.notes || null,
+    lines: selectedLines.value.map((s) => {
+      const src = availableLines.value.find((l) => l.prLineId === s.prLineId);
+      return {
+        prLineId: s.prLineId,
+        qtyOrdered: s.allocQty,
+        unitPrice: s.unitPrice,
+        itemCode: src.itemCode,
+        itemName: src.itemName,
+        uom: src.uom,
+        siteCode: src.siteCode,
+      };
+    }),
+  };
+
   try {
-    const payload = {
-      vendorName: header.vendorName,
-      lines: selectedLines.value.map((s) => {
-        const src = availableLines.value.find((l) => l.prLineId === s.prLineId);
-        return {
-          prLineId: s.prLineId,
-          itemCode: src.itemCode,
-          itemName: src.itemName,
-          qtyOrdered: s.allocQty,
-          uom: src.uom,
-          unitPrice: s.unitPrice,
-          siteCode: src.siteCode,
-          requiredDate: src.requiredDate || null,
-        };
-      }),
-    };
-    const created = await api.createPurchaseOrder(payload);
-    await router.push(`/purchase-orders/${created.id}`);
+    const po = await api.createPurchaseOrder(payload);
+    router.push(`/purchase-orders/${po.id}`);
   } catch (error) {
     errorMessage.value = error.message;
-  } finally {
-    loading.value = false;
   }
 }
 </script>
