@@ -53,3 +53,5 @@ Reference plan: `docs/plan.md`.
 
 ## Workshop-First Principle
 When there is a trade-off between production robustness and workshop clarity, choose workshop clarity.
+
+Before making any big changes to the project, always check the documentation in `docs/plan.md` to ensure alignment with the overall design and goals.

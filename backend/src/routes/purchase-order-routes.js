@@ -6,13 +6,64 @@ import {
   submitPurchaseOrder,
 } from '../services/purchase-order-service.js';
 
+const idParam = {
+  type: 'object',
+  properties: { id: { type: 'string', format: 'uuid' } },
+  required: ['id'],
+};
+
+const errorSchema = {
+  type: 'object',
+  properties: { message: { type: 'string' } },
+};
+
 export default async function purchaseOrderRoutes(fastify) {
-  fastify.get('/api/purchase-orders', async (request, reply) => {
+  fastify.get('/api/purchase-orders', {
+    schema: {
+      tags: ['Purchase Orders'],
+      summary: 'List all purchase orders',
+      response: {
+        200: {
+          type: 'object',
+          properties: { items: { type: 'array', items: { type: 'object', additionalProperties: true } } },
+        },
+      },
+    },
+  }, async (request, reply) => {
     const items = await listPurchaseOrders(fastify.db);
     return { items };
   });
 
-  fastify.post('/api/purchase-orders', async (request, reply) => {
+  fastify.post('/api/purchase-orders', {
+    schema: {
+      tags: ['Purchase Orders'],
+      summary: 'Create a purchase order',
+      body: {
+        type: 'object',
+        required: ['vendor', 'lines'],
+        properties: {
+          vendor: { type: 'string' },
+          lines: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['pr_line_id', 'qty'],
+              properties: {
+                pr_line_id: { type: 'string', format: 'uuid' },
+                qty: { type: 'number' },
+                unit_price: { type: 'number' },
+              },
+            },
+          },
+        },
+      },
+      response: {
+        201: { type: 'object', additionalProperties: true },
+        400: errorSchema,
+        409: errorSchema,
+      },
+    },
+  }, async (request, reply) => {
     try {
       const purchaseOrder = await createPurchaseOrder(fastify.db, request.body);
       reply.code(201);
@@ -27,7 +78,18 @@ export default async function purchaseOrderRoutes(fastify) {
     }
   });
 
-  fastify.post('/api/purchase-orders/:id/submit', async (request, reply) => {
+  fastify.post('/api/purchase-orders/:id/submit', {
+    schema: {
+      tags: ['Purchase Orders'],
+      summary: 'Submit a purchase order',
+      params: idParam,
+      response: {
+        200: { type: 'object', additionalProperties: true },
+        404: errorSchema,
+        409: errorSchema,
+      },
+    },
+  }, async (request, reply) => {
     try {
       const purchaseOrder = await submitPurchaseOrder(fastify.db, request.params.id);
       if (!purchaseOrder) {
@@ -46,7 +108,17 @@ export default async function purchaseOrderRoutes(fastify) {
     }
   });
 
-  fastify.get('/api/purchase-orders/:id', async (request, reply) => {
+  fastify.get('/api/purchase-orders/:id', {
+    schema: {
+      tags: ['Purchase Orders'],
+      summary: 'Get a purchase order by ID',
+      params: idParam,
+      response: {
+        200: { type: 'object', additionalProperties: true },
+        404: errorSchema,
+      },
+    },
+  }, async (request, reply) => {
     const purchaseOrder = await getPurchaseOrderById(fastify.db, request.params.id);
     if (!purchaseOrder) {
       reply.code(404);
@@ -56,7 +128,17 @@ export default async function purchaseOrderRoutes(fastify) {
     return purchaseOrder;
   });
 
-  fastify.get('/api/purchase-orders/:id/open-lines', async (request, reply) => {
+  fastify.get('/api/purchase-orders/:id/open-lines', {
+    schema: {
+      tags: ['Purchase Orders'],
+      summary: 'Get open lines for a purchase order',
+      params: idParam,
+      response: {
+        200: { type: 'object', additionalProperties: true },
+        404: errorSchema,
+      },
+    },
+  }, async (request, reply) => {
     const payload = await getOpenPoLines(fastify.db, request.params.id);
     if (!payload) {
       reply.code(404);
