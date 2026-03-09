@@ -40,18 +40,23 @@ export default async function purchaseOrderRoutes(fastify) {
       summary: 'Create a purchase order',
       body: {
         type: 'object',
-        required: ['vendor', 'lines'],
+        required: ['vendorName', 'lines'],
         properties: {
-          vendor: { type: 'string' },
+          vendorName: { type: 'string' },
           lines: {
             type: 'array',
             items: {
               type: 'object',
-              required: ['pr_line_id', 'qty'],
+              required: ['prLineId', 'qtyOrdered', 'itemCode', 'itemName', 'uom', 'siteCode'],
               properties: {
-                pr_line_id: { type: 'string', format: 'uuid' },
-                qty: { type: 'number' },
-                unit_price: { type: 'number' },
+                prLineId: { type: 'string' },
+                qtyOrdered: { type: 'number' },
+                unitPrice: { type: 'number' },
+                itemCode: { type: 'string' },
+                itemName: { type: 'string' },
+                uom: { type: 'string' },
+                siteCode: { type: 'string' },
+                requiredDate: { type: 'string', nullable: true },
               },
             },
           },
@@ -60,7 +65,7 @@ export default async function purchaseOrderRoutes(fastify) {
       response: {
         201: { type: 'object', additionalProperties: true },
         400: errorSchema,
-        409: errorSchema,
+        422: errorSchema,
       },
     },
   }, async (request, reply) => {
@@ -86,7 +91,7 @@ export default async function purchaseOrderRoutes(fastify) {
       response: {
         200: { type: 'object', additionalProperties: true },
         404: errorSchema,
-        409: errorSchema,
+        422: errorSchema,
       },
     },
   }, async (request, reply) => {
