@@ -10,6 +10,7 @@
         </div>
       </div>
       <div class="btn-group" v-if="po">
+        <BookmarkButton entity-type="PO" :entity-id="po.id" />
         <button v-if="po.status === 'DRAFT'" class="btn btn-primary" @click="submitPo">Submit PO</button>
       </div>
     </div>
@@ -79,6 +80,7 @@
 import { onMounted, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { api } from '../api';
+import BookmarkButton from '../components/BookmarkButton.vue';
 
 const route = useRoute();
 const po = ref(null);

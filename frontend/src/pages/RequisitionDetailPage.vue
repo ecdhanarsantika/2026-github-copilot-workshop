@@ -10,6 +10,7 @@
         </div>
       </div>
       <div class="btn-group" v-if="requisition">
+        <BookmarkButton entity-type="PR" :entity-id="requisition.id" />
         <button v-if="requisition.status === 'DRAFT'" class="btn btn-primary" @click="submitRequisition">Submit PR</button>
         <button v-if="requisition.status === 'SUBMITTED'" class="btn btn-primary" @click="approveRequisition">Approve PR</button>
       </div>
@@ -89,6 +90,7 @@
 import { onMounted, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { api } from '../api';
+import BookmarkButton from '../components/BookmarkButton.vue';
 
 const route = useRoute();
 const requisition = ref(null);
