@@ -64,4 +64,14 @@ export const api = {
     apiFetch(`/api/purchase-orders/${id}/submit`, {
       method: 'POST',
     }),
+
+  // ── Bookmarks ────────────────────────────────────────
+  listBookmarks: () => apiFetch('/api/bookmarks'),
+  getBookmarkStatus: (entityType, entityId) =>
+    apiFetch(`/api/bookmarks/status?entityType=${entityType}&entityId=${entityId}`),
+  toggleBookmark: (entityType, entityId) =>
+    apiFetch('/api/bookmarks/toggle', {
+      method: 'POST',
+      body: JSON.stringify({ entityType, entityId }),
+    }),
 };
